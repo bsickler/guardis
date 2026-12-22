@@ -25,7 +25,7 @@ Invalid input automatically returns a `400` response with structured error detai
 
 ## Install
 
-Version 0.2.0 requires Hono 5 on JSR (the npm package also accepts Hono 4.10+). Hono 4 users on Deno can stay on 0.1.0.
+Version 0.2.0 requires Hono 5.0.3+ on JSR (the npm package also accepts Hono 4.13.27+). Hono 4 users on Deno can stay on 0.1.0.
 
 **Deno**
 ```bash

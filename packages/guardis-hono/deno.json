@@ -16,8 +16,8 @@
   },
   "imports": {
     "@spudlabs/guardis": "jsr:@spudlabs/guardis@^0.8.0",
-    "hono": "npm:hono@^5.0.0",
-    "hono/": "npm:/hono@^5.0.0/"
+    "hono": "npm:hono@^5.0.3",
+    "hono/": "npm:/hono@^5.0.3/"
   },
   "compilerOptions": {},
   "fmt": {
