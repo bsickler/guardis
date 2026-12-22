@@ -13,8 +13,7 @@
   },
   "tasks": {
     "test": "deno test",
-    "build:npm": "deno run -A scripts/build_npm.ts",
-    "publish": "deno publish --allow-slow-types"
+    "build:npm": "deno run -A scripts/build_npm.ts"
   },
   "publish": {
     "include": ["mod.ts", "README.md", "deno.json", "src/"],

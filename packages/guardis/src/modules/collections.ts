@@ -57,7 +57,7 @@ type WithExact<T, ExactName extends string> =
 function withSizeMethods<T, ExactName extends string>(
   guard: TypeGuard<T>,
   options: { sizeOf: (value: T) => number; exactName: ExactName; label: string },
-  reattach?: (guard: WithExact<T, ExactName>) => void,
+  reattach?: (guard: SizeChainable<T>) => void,
 ): WithExact<T, ExactName> {
   const { sizeOf, exactName, label } = options;
   const g = guard as WithExact<T, ExactName>;
