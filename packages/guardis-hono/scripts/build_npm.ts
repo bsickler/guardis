@@ -6,6 +6,12 @@ const { name, version, description, license } = denoConfig;
 
 await emptyDir("./npm");
 
+// Without this, dnt resolves "@spudlabs/guardis" through the workspace
+// import map straight to the local package's own source and vendors a
+// private copy into this package's npm output, separate from whatever
+// "@spudlabs/guardis" a consumer installs. Mapping it to the real npm peer
+// package keeps them the same module at runtime (see guardis-gen's
+// build_npm.ts, where a vendored copy actually breaks behavior).
 await build({
   entryPoints: ["./mod.ts"],
   outDir: "./npm",
@@ -19,6 +25,13 @@ await build({
     lib: ["ES2022", "DOM"],
   },
   importMap: "../../import_map.json",
+  mappings: {
+    "@spudlabs/guardis": {
+      name: guardisConfig.name,
+      version: `^${guardisConfig.version}`,
+      peerDependency: true,
+    },
+  },
   package: {
     name,
     version: Deno.args[0] || version,

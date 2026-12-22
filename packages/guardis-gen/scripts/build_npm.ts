@@ -11,6 +11,21 @@ const entryPoints = Object.entries(exports).map(([key, path]) =>
 
 await emptyDir("./npm");
 
+// Without these, dnt resolves "@spudlabs/guardis" (and its subpaths) through
+// the workspace import map straight to the local package's own source and
+// vendors it into guardis-gen's npm output as a private copy. That copy is a
+// SEPARATE module instance from whatever "@spudlabs/guardis" a consumer
+// installs from npm -- guardis-gen's whole mechanism is monkey-patching the
+// guard singletons in place (attachToVariants, registerGen, etc.), so
+// patching a vendored copy's singletons never reaches the consumer's own
+// import. Mapping each specifier to the real npm peer package keeps them the
+// same module at runtime.
+const guardisMapping = {
+  name: guardisConfig.name,
+  version: `^${guardisConfig.version}`,
+  peerDependency: true,
+};
+
 await build({
   entryPoints,
   outDir: "./npm",
@@ -24,6 +39,11 @@ await build({
     lib: ["ES2022", "DOM"],
   },
   importMap: "../../import_map.json",
+  mappings: {
+    "@spudlabs/guardis": guardisMapping,
+    "@spudlabs/guardis/http": { ...guardisMapping, subPath: "http" },
+    "@spudlabs/guardis/strings": { ...guardisMapping, subPath: "strings" },
+  },
   package: {
     name,
     version: Deno.args[0] || version,
@@ -44,6 +64,12 @@ await build({
     repository: {
       type: "git",
       url: "git+https://github.com/bsickler/guardis.git",
+    },
+    // Scoped packages (@spudlabs/...) publish private by default, which
+    // requires a paid npm plan -- this makes `npm publish` public without
+    // needing `--access public` passed by hand each time.
+    publishConfig: {
+      access: "public",
     },
   },
   postBuild() {

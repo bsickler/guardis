@@ -30,6 +30,22 @@ type CompanyType = {
   readonly Title: Dictionary<string>;
 };
 
+/** `Companies`'s declared shape, spelled out without the private `categories` getter --
+ * a declaration-emit needs an explicit annotation to avoid inferring the anonymous class'
+ * full type (private members included), which it can't print in a `.d.ts`. */
+type CompaniesDictionary = {
+  readonly Brand: CompanyType;
+  readonly Llc: CompanyType;
+  readonly Corporation: CompanyType;
+  readonly MedicalPractice: CompanyType;
+  readonly LawFirm: CompanyType;
+  readonly InvestmentFirm: CompanyType;
+  readonly Bank: CompanyType;
+  readonly Restaurant: CompanyType;
+  readonly Name: Dictionary<string>;
+  readonly Title: Dictionary<string>;
+};
+
 const pools = {
   brand: {
     Names: [
@@ -207,7 +223,7 @@ const pools = {
   },
 } as const;
 
-export const Companies = new class {
+export const Companies: CompaniesDictionary = new class {
   readonly Brand: CompanyType = {
     Name: Dictionary.of(pools.brand.Names),
     Title: Dictionary.of(pools.brand.Titles),

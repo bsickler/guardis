@@ -1,0 +1,1 @@
+See STANDARDS.md for code quality standards and guidance.
