@@ -25,7 +25,7 @@ await build({
     description,
     license,
     peerDependencies: {
-      hono: "^4.10.0",
+      hono: "^4.10.0 || ^5.0.0",
       [guardisConfig.name]: `^${guardisConfig.version}`,
     },
     keywords: [

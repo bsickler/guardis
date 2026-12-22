@@ -2,8 +2,8 @@
   "imports": {
     "@std/assert": "jsr:@std/assert@^1.0.0",
 
-    "hono": "npm:/hono@^4.10.0/",
-    "hono/": "npm:/hono@^4.10.0/",
+    "hono": "npm:/hono@^5.0.0/",
+    "hono/": "npm:/hono@^5.0.0/",
 
     "@spudlabs/guardis": "./packages/guardis/mod.ts",
     "@spudlabs/guardis-hono": "./packages/guardis-hono/mod.ts",
