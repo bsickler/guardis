@@ -84,7 +84,6 @@ attachToVariants(isNumber);
 attachToVariants(isBoolean);
 attachToVariants(isDate);
 attachToVariants(isArray);
-// `isExactly(null)` and `isExactly(undefined)` return these.
 attachToVariants(isNull);
 attachToVariants(isUndefined);
 
