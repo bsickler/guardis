@@ -1,9 +1,7 @@
 /**
  * modules/collections.ts - Side-effect entry point for guardis' compound
- * guards isMap and isSet (isTuple, unlike these two, has no long-lived
- * singleton to monkeypatch -- it's a pure factory, so its generation support
- * lives at `gen.tuple()` in ../tuple.ts instead, always available from the
- * main package import with no register step). Import this (via the
+ * guards isMap and isSet (isTupleOf needs no patch -- generation is derived
+ * from its definition). Import this (via the
  * "@spudlabs/guardis-gen/modules/collections" subpath) BEFORE calling
  * `.of()`/`.min()`/`.max()`/`.ofSize()`/`.range()` on isMap/isSet in schemas
  * you want `.generate()`-aware -- it stamps default key/value/element specs

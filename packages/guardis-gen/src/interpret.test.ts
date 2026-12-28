@@ -1,5 +1,5 @@
 // interpret() is exercised here through REAL composed guards --
-// createTypeGuard(shape), .of(), .or(), gen.tuple(), and chain methods
+// createTypeGuard(shape), .of(), .or(), isTupleOf(), and chain methods
 // (.min/.max/.ofLength/.gte/.lte/...) -- and their real .generate() calls,
 // wherever that's possible. NOT by hand-building a Spec literal and passing
 // it straight to interpret(): a hand-built Spec bypasses every one of the
@@ -35,9 +35,10 @@ import {
   isNumber,
   isSet,
   isString,
+  isTupleOf,
 } from "@spudlabs/guardis";
 import { isInternationalPhone } from "@spudlabs/guardis/strings-branded";
-import { Dictionary, gen, next, seed } from "../mod.ts";
+import { Dictionary, next, seed } from "../mod.ts";
 import { interpret } from "./interpret.ts";
 import type { CustomSpec, GenContext } from "./spec.ts";
 import { registerGen, resolveSpec, specRef } from "./spec.ts";
@@ -223,11 +224,11 @@ Deno.test("interpret() collection kinds", async (t) => {
   });
 
   await t.step("tuple: empty tuple produces an empty array", () => {
-    assertEquals(gen.tuple().generate(), []);
+    assertEquals(isTupleOf().generate(), []);
   });
 
   await t.step("tuple: preserves order, count, and per-position kind", () => {
-    const isRow = gen.tuple(isString, isNumber, isBoolean);
+    const isRow = isTupleOf(isString, isNumber, isBoolean);
     const result = isRow.generate();
     assertEquals(result.length, 3);
     assertEquals(typeof result[0], "string");
@@ -440,8 +441,8 @@ Deno.test("interpret() collection options forward to elements", async (t) => {
 
   await t.step("tuple: every position receives the residual", () => {
     const isChild = createTypeGuard({ v: isString });
-    const isRow = gen.tuple(isChild, isChild);
-    // gen.tuple's guard has no typed generate() overload accepting options:
+    const isRow = isTupleOf(isChild, isChild);
+    // isTupleOf's guard has no typed generate() overload accepting options:
     // GenerateOptionsFor collapses to `never` for a tuple's array-shaped
     // output (tuple.ts adds no declare-module augmentation the way
     // ArraySizeGuard does in modules/primitives.ts) -- same untyped dispatch
