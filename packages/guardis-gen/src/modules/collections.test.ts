@@ -1,13 +1,12 @@
 // Side-effect import: stamps base Map/Set specs and patches .of(). Must run
 // before any of the isMap.of()/isSet.of() calls below.
 import "./collections.ts";
-// gen.tuple's generated elements below (isString/isNumber/isBoolean) need
+// isTupleOf's generated elements below (isString/isNumber/isBoolean) need
 // their own specs registered too.
 import "./primitives.ts";
 
 import { assert, assertEquals } from "@std/assert";
-import { isBoolean, isMap, isNumber, isSet, isString } from "@spudlabs/guardis";
-import { gen } from "../../mod.ts";
+import { isBoolean, isMap, isNumber, isSet, isString, isTupleOf } from "@spudlabs/guardis";
 
 Deno.test("isMap.generate()", async (t) => {
   await t.step("works with no .of() call", () => {
@@ -158,14 +157,14 @@ Deno.test("isMap/isSet size chain methods (.min/.max/.ofSize/.range)", async (t)
   });
 });
 
-Deno.test("gen.tuple", async (t) => {
+Deno.test("isTupleOf", async (t) => {
   await t.step("builds a guard and a matching tuple spec", () => {
-    const isTriple = gen.tuple(isString, isNumber, isBoolean);
+    const isTriple = isTupleOf(isString, isNumber, isBoolean);
     assert(isTriple(["a", 1, true]));
   });
 
   await t.step("generate() produces a 3-element array in string/number/boolean order", () => {
-    const isTriple = gen.tuple(isString, isNumber, isBoolean);
+    const isTriple = isTupleOf(isString, isNumber, isBoolean);
     const sample = isTriple.generate();
     assertEquals(sample.length, 3);
     assertEquals(typeof sample[0], "string");
