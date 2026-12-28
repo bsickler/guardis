@@ -1225,8 +1225,11 @@ export function isOneOf<const T extends readonly [ShapePrimitive, ...ShapePrimit
  */
 // deno-lint-ignore no-explicit-any
 export function isInstanceOf<T>(ctor: new (...args: any[]) => T, name?: string): TypeGuard<T> {
-  return createTypeGuard(
+  const guard = createTypeGuard(
     name ?? ctor.name ?? "instance",
     (t): T | null => t instanceof ctor ? t : null,
   );
+  guard._.definition = { kind: "instance", ctor };
+
+  return guard;
 }

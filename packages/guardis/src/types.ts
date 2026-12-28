@@ -135,6 +135,11 @@ export type GuardDefinition =
   | { kind: "literal"; value: unknown }
   | { kind: "tuple"; elements: readonly Predicate<unknown>[] }
   | { kind: "union"; branches: readonly Predicate<unknown>[] }
+  | { kind: "array" | "set"; element: Predicate<unknown> }
+  | { kind: "map"; key: Predicate<unknown>; value: Predicate<unknown> }
+  | { kind: "enum"; values: readonly unknown[] }
+  // deno-lint-ignore no-explicit-any
+  | { kind: "instance"; ctor: new (...args: any[]) => unknown }
   /**
    * For `.extend(shape)`, only the added fields. Set before construction hooks
    * run, unlike the other kinds.
