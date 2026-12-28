@@ -145,6 +145,10 @@ Both approaches give you the same guard with the same runtime behavior. The call
 | `.min()`, `.max()` | `.gte()`, `.lte()`, or `.extend()` |
 | `.email()`, `.uuid()` | `isEmail`, `isUUIDv4` from `/strings` |
 | `z.object({...})` | `createTypeGuard({...})` with shape syntax |
+| `z.literal("a")` | `isExactly("a")` |
+| `z.enum(["a", "b"])` | `isOneOf("a", "b")` |
+| `z.nativeEnum(Color)` | `isEnum(Color)` |
+| `z.tuple([z.string(), z.number()])` | `isTupleOf(isString, isNumber)` |
 
 ## Install
 
@@ -162,6 +166,10 @@ npm install @spudlabs/guardis
 ```bash
 bun add @spudlabs/guardis
 ```
+
+## Upgrading to 0.10
+
+- `_.shape` has been removed from guard metadata. This only affects plugins that read it.
 
 ## Built-in Guards
 
