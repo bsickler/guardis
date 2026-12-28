@@ -9,7 +9,16 @@
  * instead of a blind inherited default.
  * @module
  */
-import { isArray, isBoolean, isDate, isNumber, isString, type TypeGuard } from "@spudlabs/guardis";
+import {
+  isArray,
+  isBoolean,
+  isDate,
+  isNull,
+  isNumber,
+  isString,
+  isUndefined,
+  type TypeGuard,
+} from "@spudlabs/guardis";
 import type {
   DateConstraints,
   ElementOptions,
@@ -75,6 +84,9 @@ attachToVariants(isNumber);
 attachToVariants(isBoolean);
 attachToVariants(isDate);
 attachToVariants(isArray);
+// `isExactly(null)` and `isExactly(undefined)` return these.
+attachToVariants(isNull);
+attachToVariants(isUndefined);
 
 // --- base primitive specs ---------------------------------------------------
 

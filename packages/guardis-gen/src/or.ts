@@ -10,33 +10,12 @@
  * hooks for it too, so the SAME hook wraps its `.or()` automatically.
  * @module
  */
-import {
-  type ConstructedGuard,
-  pluginBag,
-  type Predicate,
-  type TypeGuard,
-} from "@spudlabs/guardis";
-import { fixedSpec, registerGen, specRef, type SpecSource, unresolvedSpec } from "./spec.ts";
+import type { ConstructedGuard, Predicate, TypeGuard } from "@spudlabs/guardis";
+import { guardSource, registerGen } from "./spec.ts";
 import { attachMethod } from "./utilities/attach.ts";
 
 type OrFn = (...branches: Predicate<unknown>[]) => TypeGuard<unknown>;
 type OrCarrier = { or?: OrFn };
-
-/**
- * A constructed guard branch is late-bound via `specRef`. A bare predicate has
- * no plugin bag to point at, so it can't be a `specRef` either -- but it's
- * still a legal `.or()` branch per core's API, and dropping it isn't an
- * option (`pick` draws against `branches.length`). It gets a fixed spec that
- * throws a useful message naming it if generation ever actually picks it,
- * rather than silently fabricating a value of the wrong type for whatever
- * that predicate checks.
- */
-function branchSpec(guard: Predicate<unknown>): SpecSource {
-  const guardLike = guard as unknown as TypeGuard<unknown>;
-  return typeof guard === "function" && pluginBag(guardLike)
-    ? specRef(guardLike)
-    : fixedSpec(unresolvedSpec(".or() branch", guard));
-}
 
 /**
  * Fires for EVERY guard `createTypeGuard` builds -- wraps its `.or()` so
@@ -51,7 +30,9 @@ export function attachOrSpec(guard: ConstructedGuard): void {
     const child = originalOr(...others);
     registerGen(child, {
       kind: "union",
-      branches: [guard as unknown as Predicate<unknown>, ...others].map(branchSpec),
+      branches: [guard as unknown as Predicate<unknown>, ...others].map((branch) =>
+        guardSource(branch, ".or() branch")
+      ),
     });
     return child;
   });

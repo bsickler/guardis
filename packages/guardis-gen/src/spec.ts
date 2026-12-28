@@ -6,6 +6,7 @@
  */
 import {
   type Brand,
+  type GuardDefinition,
   guardParent,
   type OptionalTypeGuard,
   pluginBag,
@@ -320,6 +321,29 @@ declare module "@spudlabs/guardis" {
 }
 
 /**
+ * A constructed guard is late-bound via `specRef`. A bare predicate has no
+ * plugin bag to point at, so it gets a spec that throws, naming it, if
+ * generation ever reaches it.
+ */
+export function guardSource(guard: unknown, context: string): SpecSource {
+  return typeof guard === "function" && pluginBag(guard as TypeGuard<unknown>)
+    ? specRef(guard as TypeGuard<unknown>)
+    : fixedSpec(unresolvedSpec(context, guard));
+}
+
+function specFromDefinition(definition: GuardDefinition): Spec {
+  switch (definition.kind) {
+    case "literal":
+      return { kind: "custom", generate: () => definition.value };
+    case "tuple":
+      return {
+        kind: "tuple",
+        elements: definition.elements.map((g) => guardSource(g, "tuple element")),
+      };
+  }
+}
+
+/**
  * A guard's own spec, else the nearest ancestor's via the parent chain,
  * wrapped in `{ kind: "optional" }` if the guard is `.optional`-derived.
  * Undefined when nothing up the chain has one, including for a bare
@@ -339,6 +363,8 @@ export function resolveSpec(guard: GuardLike | undefined): Spec | undefined {
   const bag = pluginBag(guard);
   if (!bag) return undefined;
   if (bag.gen) return bag.gen;
+  const meta = guard._;
+  if (meta && "definition" in meta && meta.definition) return specFromDefinition(meta.definition);
   const inner = resolveSpec(guardParent(guard));
   return guard._?.optional && inner ? { kind: "optional", inner } : inner;
 }

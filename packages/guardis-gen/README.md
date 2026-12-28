@@ -107,9 +107,10 @@ isCustomer.generate();
 Two more guard shapes get the same treatment:
 
 - **Unions** — `.or()` picks one branch at random each call: `isString.or(isNumber).generate()`.
-- **Tuples** — core's `isTuple` has no per-position guards to hang generation off of, so use
-  `gen.tuple(...)` instead: `gen.tuple(isString, isNumber).generate()` returns a real
-  `[string, number]`.
+- **Constants** — `isExactly` and `isOneOf` generate their own values:
+  `isOneOf("a", "b").generate()`.
+- **Tuples** — `isTupleOf(isString, isNumber).generate()` returns a real `[string, number]`.
+  `gen.tuple(...)` does the same.
 
 ## Relating values across a shape
 
