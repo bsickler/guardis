@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertFalse, assertThrows } from "@std/assert";
 import type { StandardSchemaV1 } from "../specs/standard-schema-spec.v1.ts";
-import { createTypeGuard, isExactly } from "./guard.ts";
+import { createTypeGuard, isExactly, isOneOf } from "./guard.ts";
 import { isArray } from "./modules/collections.ts";
 import {
   isBoolean,
@@ -3438,6 +3438,49 @@ Deno.test("isExactly", async (t) => {
 
     const numGuard = isExactly(42);
     assertType<Equals<typeof numGuard, TypeGuard<42>>>();
+  });
+});
+
+Deno.test("isOneOf", async (t) => {
+  await t.step("matches only the listed values", () => {
+    const guard = isOneOf("admin", 42, false);
+    assert(guard("admin"));
+    assert(guard(42));
+    assert(guard(false));
+    assertFalse(guard("user"));
+    assertFalse(guard("42"));
+    assertFalse(guard(true));
+    assertFalse(guard(null));
+  });
+
+  await t.step("handles null, undefined and other falsy values", () => {
+    for (const value of [null, undefined, false, 0, ""] as const) {
+      const guard = isOneOf("x", value);
+      assert(guard(value));
+      assertEquals(guard.validate(value), { value });
+      assert(guard.strict(value));
+    }
+  });
+
+  await t.step("never matches NaN, like isExactly", () => {
+    assertFalse(isOneOf(NaN)(NaN));
+  });
+
+  await t.step("reports the union in errors", () => {
+    const guard = isOneOf("a", "b", null);
+    assertEquals(guard.validate("z"), {
+      issues: [{ message: "Expected 'a' | 'b' | null. Received: 'z'" }],
+    });
+    assertThrows(() => guard.strict("z"), TypeError, "Expected 'a' | 'b' | null");
+  });
+
+  await t.step("works as a shape field", () => {
+    const guard = createTypeGuard({ role: isOneOf("a", "b"), tag: isOneOf("t").optional });
+    assertType<Equals<typeof guard._TYPE, { role: "a" | "b"; tag?: "t" }>>();
+    assert(guard({ role: "a" }));
+    assert(guard({ role: "b", tag: "t" }));
+    assertFalse(guard({ role: "c" }));
+    assertFalse(guard({ role: "a", tag: "u" }));
   });
 });
 

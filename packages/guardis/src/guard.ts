@@ -15,6 +15,7 @@ import type {
   Parser,
   ParserEntry,
   Predicate,
+  ShapePrimitive,
   StrictTypeGuard,
   TypeGuard,
   TypeGuardShape,
@@ -1135,6 +1136,7 @@ export const isNull: TypeGuard<null> = createTypeGuard<null>(
   "null",
   (t: unknown) => (t === null ? true : null) as null,
 );
+isNull._.definition = { kind: "literal", value: null };
 
 /**
  * Returns true if input satisfies type undefined.
@@ -1148,6 +1150,7 @@ export const isUndefined: TypeGuard<undefined> = createTypeGuard(
   "undefined",
   (t): undefined | null => t === undefined ? t : null,
 );
+isUndefined._.definition = { kind: "literal", value: undefined };
 
 /**
  * Returns a guard that checks if a value strictly equals the given constant.
@@ -1166,12 +1169,32 @@ export function isExactly<const T>(expected: T): TypeGuard<T> {
     case undefined:
       return isUndefined as TypeGuard<T>;
 
-    default:
-      return createTypeGuard(
+    default: {
+      const guard = createTypeGuard(
         safeStringify(expected),
         (t): T | null => exact(expected, t) ? expected : null,
       );
+      guard._.definition = { kind: "literal", value: expected };
+      return guard;
+    }
   }
+}
+
+/**
+ * Returns a guard for a union of primitive constants, chaining `isExactly` with `.or()`.
+ *
+ * @example
+ * const isRole = isOneOf("admin", "user", null);
+ * isRole("admin")  // true — narrows to "admin" | "user" | null
+ * isRole("guest")  // false
+ */
+export function isOneOf<const T extends readonly [ShapePrimitive, ...ShapePrimitive[]]>(
+  ...[first, ...rest]: T
+): TypeGuard<T[number]> {
+  return rest.reduce<TypeGuard<T[number]>>(
+    (guard, value) => guard.or(isExactly(value)),
+    isExactly<T[number]>(first),
+  );
 }
 
 /**

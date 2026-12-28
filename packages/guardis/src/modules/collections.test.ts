@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertFalse, assertThrows } from "@std/assert";
 import { createTypeGuard } from "../guard.ts";
 import { assertType, type Equals } from "../test-utils.ts";
-import { isArray, isMap, isSet, isTuple } from "./collections.ts";
+import { isArray, isMap, isSet, isTuple, isTupleOf } from "./collections.ts";
 import { isBoolean, isNull, isNumber, isObject, isString } from "./primitives.ts";
 
 // Standard test values, mirroring primitives.test.ts's TEST_VALUES for the
@@ -21,6 +21,43 @@ const TEST_VALUES = {
   nullValue: null,
   undefinedValue: undefined,
 } as const;
+
+Deno.test("isTupleOf", async (t) => {
+  await t.step("validates each position and the length", () => {
+    const guard = isTupleOf(isString, isNumber);
+    assertType<Equals<typeof guard._TYPE, [string, number]>>();
+    assert(guard(["a", 1]));
+    assertFalse(guard([1, "a"]));
+    assertFalse(guard(["a"]));
+    assertFalse(guard(["a", 1, 2]));
+    assertFalse(guard({ 0: "a", 1: 1, length: 2 }));
+  });
+
+  await t.step("supports optional, nested and single positions", () => {
+    const guard = isTupleOf(isString.optional, isTupleOf(isNumber));
+    assertType<Equals<typeof guard._TYPE, [string | undefined, [number]]>>();
+    assert(guard([undefined, [1]]));
+    assertFalse(guard(["a", ["1"]]));
+    assert(isTupleOf()([]));
+  });
+
+  await t.step("reports every failing position with its path", () => {
+    assertEquals(isTupleOf(isString, isNumber).validate([1, "x"]), {
+      issues: [
+        { message: "Expected string. Received: 1", path: [0] },
+        { message: "Expected number. Received: 'x'", path: [1] },
+      ],
+    });
+    assertThrows(() => isTupleOf(isString).strict([1]), TypeError);
+  });
+
+  await t.step("accepts plain predicates", () => {
+    const isOne = (v: unknown): v is 1 => v === 1;
+    assert(isTupleOf(isOne)([1]));
+    assert(isTupleOf(isOne)([2]) === false);
+    assert(isTupleOf(isOne).validate([2]).issues);
+  });
+});
 
 Deno.test("isTuple", async (t) => {
   await t.step("basic functionality", () => {

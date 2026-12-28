@@ -5,9 +5,11 @@
 
 import { createTypeGuard } from "../guard.ts";
 import { isUndefined } from "./primitives.ts";
-import type { HelpersWithContext, TypeGuard } from "../types.ts";
+import type { HelpersWithContext, Predicate, TypeGuard } from "../types.ts";
+import { hasName } from "../introspect.ts";
 import type {
   ArrayTypeGuard,
+  GuardedTuple,
   MapSizeGuard,
   MapTypeGuard,
   SetTypeGuard,
@@ -18,6 +20,7 @@ import { guardNameOrParens, validateElement } from "../utilities.ts";
 export type {
   ArraySizeGuard,
   ArrayTypeGuard,
+  GuardedTuple,
   MapSizeGuard,
   MapTypeGuard,
   SetSizeGuard,
@@ -245,6 +248,33 @@ function attachArrayOf(guard: SizeChainable<unknown[]>): void {
 export const isArray = withSizeMethods(_isArray, arraySizeOptions, attachArrayOf) as ArrayTypeGuard;
 
 /**
+ * Returns a guard for a tuple, validating each position against its own guard.
+ *
+ * @example
+ * ```typescript
+ * const isEntry = isTupleOf(isString, isNumber);
+ * isEntry(["a", 1]);    // true — narrows to [string, number]
+ * isEntry(["a"]);       // false
+ * ```
+ */
+function isTupleOf<const G extends readonly Predicate<unknown>[]>(
+  ...guards: G
+): TypeGuard<GuardedTuple<G>> {
+  const names = guards.map((g) => hasName(g) ? g._.name : undefined);
+  const name = names.every(Boolean) ? `[${names.join(", ")}]` : "tuple";
+
+  const guard = createTypeGuard<GuardedTuple<G>>(name, (val, helpers) => {
+    if (!Array.isArray(val) || val.length !== guards.length) return null;
+    // Every position is checked, so .validate() reports all failures.
+    const matches = guards.reduce((ok, g, i) => helpers.tupleHas(val, i, g) && ok, true);
+    return matches ? val as GuardedTuple<G> : null;
+  });
+  guard._.definition = { kind: "tuple", elements: guards };
+
+  return guard;
+}
+
+/**
  * Type guard that checks if a value is a tuple (array) of a specific length.
  *
  * A tuple is an array with a fixed number of elements. This function validates
@@ -269,6 +299,8 @@ export const isArray = withSizeMethods(_isArray, arraySizeOptions, attachArrayOf
  *   console.log("Empty tuple");
  * }
  * ```
+ *
+ * @deprecated Use `isTupleOf`, which validates each position: `isTupleOf(isString, isNumber)`.
  */
 const isTuple = <N extends number>(t: unknown, length: N): t is TupleOfLength<N> => {
   return Array.isArray(t) && t.length === length;
@@ -355,4 +387,4 @@ isTupleOptional.assert = isTupleOptional.strict;
  */
 isTuple.optional = isTupleOptional;
 
-export { isTuple };
+export { isTuple, isTupleOf };

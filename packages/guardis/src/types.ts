@@ -130,6 +130,11 @@ export type StrictTypeGuard<T> = (value: unknown, errorMsg?: string) => value is
  * @template T1 The type being guarded
  */
 
+/** The inputs of a guard factory, tagged by the kind of guard it builds. */
+export type GuardDefinition =
+  | { kind: "literal"; value: unknown }
+  | { kind: "tuple"; elements: readonly Predicate<unknown>[] };
+
 /** Internal metadata attached to type guards */
 export type GuardMeta<T> = {
   name: string | undefined;
@@ -143,6 +148,8 @@ export type GuardMeta<T> = {
    * structure a compiled parser can't.
    */
   shape?: TypeGuardShape;
+  /** What a factory built this guard from, for plugins that can't read it out of the parser. */
+  definition?: GuardDefinition;
 };
 
 export interface TypeGuard<T1> extends StandardSchemaV1<T1> {
