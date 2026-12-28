@@ -1,13 +1,12 @@
 import "./modules/primitives.ts";
 
 import { assert, assertEquals } from "@std/assert";
-import { createTypeGuard, isNumber, isString } from "@spudlabs/guardis";
+import { createTypeGuard, isNil, isNumber, isString } from "@spudlabs/guardis";
 import { registerGen, resolveSpec, specRef } from "./spec.ts";
-import { attachOrSpec } from "./or.ts";
 import { seed } from "./utilities/rng.ts";
 
-Deno.test("attachOrSpec", async (t) => {
-  await t.step("a.or(b) registers a union spec with both branches, late-bound", () => {
+Deno.test(".or() generation", async (t) => {
+  await t.step("a.or(b) resolves to a union spec with both branches, late-bound", () => {
     const isThing = isString.or(isNumber);
     assertEquals(resolveSpec(isThing), {
       kind: "union",
@@ -72,20 +71,8 @@ Deno.test("attachOrSpec", async (t) => {
     }
   });
 
-  await t.step("installs .or() wrapping directly on an already-built guard", () => {
-    const isThing = createTypeGuard(
-      "thing",
-      (v: unknown): string | null => typeof v === "string" ? v : null,
-    );
-    registerGen(isThing, { kind: "string", constraints: {} });
-    // Not asserting the wrap is absent beforehand -- same reasoning as
-    // shared.test.ts's attachGenerate test: this file's own
-    // modules/primitives.ts import means the construction hook is already
-    // globally registered by the time isThing is built, so calling
-    // attachOrSpec directly here is redundant-but-harmless.
-    attachOrSpec(isThing);
-
-    const isCombined = isThing.or(isNumber);
-    assertEquals(resolveSpec(isCombined)?.kind, "union");
+  await t.step("works on guards built before the construction hook, such as isNil", () => {
+    const isThing = isNil.or(isString);
+    assertEquals(resolveSpec(isThing)?.kind, "union");
   });
 });

@@ -134,6 +134,7 @@ export type StrictTypeGuard<T> = (value: unknown, errorMsg?: string) => value is
 export type GuardDefinition =
   | { kind: "literal"; value: unknown }
   | { kind: "tuple"; elements: readonly Predicate<unknown>[] }
+  | { kind: "union"; branches: readonly Predicate<unknown>[] }
   /**
    * For `.extend(shape)`, only the added fields. Set before construction hooks
    * run, unlike the other kinds.

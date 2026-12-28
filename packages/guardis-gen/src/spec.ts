@@ -158,7 +158,7 @@ export const DEFAULT_ELEMENT_SPEC: Spec = { kind: "string", constraints: {} };
  * where no element type was given at all.
  *
  * `guard` may be a bare `(v) => v is T` predicate (a legal `.or()` branch,
- * routed here from `or.ts`) rather than a constructed guard -- it has no
+ * from a union definition) rather than a constructed guard -- it has no
  * plugin bag, so neither `.defineGenerator()` nor `registerGen()` is an
  * option for it, and the advice below says so instead of naming dead ends.
  */
@@ -211,8 +211,8 @@ export type OptionalSpec = { kind: "optional"; inner: Spec };
 
 /**
  * `a.or(b, c, ...)`'s branches, one entry per argument plus `a` itself --
- * generation picks one branch at random each call. Built automatically by
- * every guard's `.or()` -- see `or.ts`.
+ * generation picks one branch at random each call. Derived from a guard's
+ * union definition.
  */
 export type UnionSpec = { kind: "union"; branches: SpecSource[] };
 
@@ -339,6 +339,11 @@ function specFromDefinition(definition: GuardDefinition): Spec | undefined {
       return {
         kind: "tuple",
         elements: definition.elements.map((g) => guardSource(g, "tuple element")),
+      };
+    case "union":
+      return {
+        kind: "union",
+        branches: definition.branches.map((g) => guardSource(g, ".or() branch")),
       };
     // object.ts registers shape specs during construction.
     case "shape":

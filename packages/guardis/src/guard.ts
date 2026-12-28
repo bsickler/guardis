@@ -543,7 +543,10 @@ const createOrTypeGuard =
       return null;
     };
 
-    return (name ? createTypeGuard(name, parser) : createTypeGuard(parser)) as TypeGuard<R>;
+    const union = (name ? createTypeGuard(name, parser) : createTypeGuard(parser)) as TypeGuard<R>;
+    union._.definition = { kind: "union", branches: allGuards };
+
+    return union;
   };
 
 /**
