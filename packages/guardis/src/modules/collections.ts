@@ -91,6 +91,7 @@ function withSizeMethods<T, ExactName extends string>(
  * "is this container" check, so a size constraint chained before `.of()`
  * still applies after it. */
 function attachElementOf<C extends Iterable<unknown>>(
+  kind: "array" | "set",
   guard: SizeChainable<C>,
   sizeOptions: { sizeOf: (value: C) => number; exactName: string; label: string },
   nameFor: (elementName: string | undefined) => string,
@@ -109,6 +110,7 @@ function attachElementOf<C extends Iterable<unknown>>(
       }
       return val;
     });
+    child._.definition = { kind, element: elementGuard };
 
     return withSizeMethods(child, sizeOptions);
   };
@@ -149,6 +151,7 @@ function attachMapOf(guard: SizeChainable<Map<unknown, unknown>>): void {
       }
       return val;
     });
+    child._.definition = { kind: "map", key: keyGuard, value: valueGuard };
 
     return withSizeMethods(child, mapSizeOptions) as MapSizeGuard<K, V>;
   };
@@ -189,7 +192,7 @@ const setSizeOptions = {
 /** Attaches `.of()` to `guard` -- shared with isArray's equivalent via
  * `attachElementOf`. */
 function attachSetOf(guard: SizeChainable<Set<unknown>>): void {
-  attachElementOf(guard, setSizeOptions, (name) => name ? `Set<${name}>` : "Set");
+  attachElementOf("set", guard, setSizeOptions, (name) => name ? `Set<${name}>` : "Set");
 }
 
 /**
@@ -224,7 +227,7 @@ const arraySizeOptions = {
 /** Attaches `.of()` to `guard` -- shared with isSet's equivalent via
  * `attachElementOf`. */
 function attachArrayOf(guard: SizeChainable<unknown[]>): void {
-  attachElementOf(guard, arraySizeOptions, (name) => name ? `${name}[]` : "array");
+  attachElementOf("array", guard, arraySizeOptions, (name) => name ? `${name}[]` : "array");
 }
 
 /**

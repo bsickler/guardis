@@ -134,6 +134,12 @@ export type StrictTypeGuard<T> = (value: unknown, errorMsg?: string) => value is
 export type GuardDefinition =
   | { kind: "literal"; value: unknown }
   | { kind: "tuple"; elements: readonly Predicate<unknown>[] }
+  | { kind: "union"; branches: readonly Predicate<unknown>[] }
+  | { kind: "array" | "set"; element: Predicate<unknown> }
+  | { kind: "map"; key: Predicate<unknown>; value: Predicate<unknown> }
+  | { kind: "enum"; values: readonly unknown[] }
+  // deno-lint-ignore no-explicit-any
+  | { kind: "instance"; ctor: new (...args: any[]) => unknown }
   | { kind: "shape"; shape: TypeGuardShape };
 
 /** Internal metadata attached to type guards */

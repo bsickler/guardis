@@ -1,9 +1,10 @@
 import { assert, assertEquals, assertFalse, assertThrows } from "@std/assert";
 import type { StandardSchemaV1 } from "../specs/standard-schema-spec.v1.ts";
-import { createTypeGuard, isExactly, isOneOf } from "./guard.ts";
+import { createTypeGuard, isExactly, isInstanceOf, isOneOf } from "./guard.ts";
 import { isArray } from "./modules/collections.ts";
 import {
   isBoolean,
+  isEnum,
   isNil,
   isNull,
   isNumber,
@@ -3482,6 +3483,15 @@ Deno.test("isOneOf", async (t) => {
     assertFalse(guard({ role: "c" }));
     assertFalse(guard({ role: "a", tag: "u" }));
   });
+});
+
+Deno.test("isInstanceOf records its definition", () => {
+  class Thing {}
+  assertEquals(isInstanceOf(Thing)._.definition, { kind: "instance", ctor: Thing });
+});
+
+Deno.test("isEnum records its definition", () => {
+  assertEquals(isEnum({ A: "a", B: "b" })._.definition, { kind: "enum", values: ["a", "b"] });
 });
 
 Deno.test("createTypeGuard shape with string literal constants", async (t) => {

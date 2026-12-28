@@ -22,6 +22,16 @@ const TEST_VALUES = {
   undefinedValue: undefined,
 } as const;
 
+Deno.test(".of() records its definition", () => {
+  assertEquals(isArray.of(isString)._.definition, { kind: "array", element: isString });
+  assertEquals(isSet.of(isString)._.definition, { kind: "set", element: isString });
+  assertEquals(isMap.of(isString, isNumber)._.definition, {
+    kind: "map",
+    key: isString,
+    value: isNumber,
+  });
+});
+
 Deno.test("isTupleOf", async (t) => {
   await t.step("validates each position and the length", () => {
     const guard = isTupleOf(isString, isNumber);
