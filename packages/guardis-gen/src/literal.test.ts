@@ -1,5 +1,12 @@
 import { assert, assertEquals } from "@std/assert";
-import { createTypeGuard, isExactly, isOneOf, isString, isTupleOf } from "@spudlabs/guardis";
+import {
+  createTypeGuard,
+  isEnum,
+  isExactly,
+  isOneOf,
+  isString,
+  isTupleOf,
+} from "@spudlabs/guardis";
 import "./modules/primitives.ts";
 import "./object.ts";
 import { seed } from "./utilities/rng.ts";
@@ -57,4 +64,9 @@ Deno.test("isOneOf generates its values evenly", () => {
   }
   assertEquals(counts.size, 5);
   for (const count of counts.values()) assert(count > 800 && count < 1200, `count ${count}`);
+});
+
+Deno.test("isEnum generates its members", () => {
+  const guard = isEnum({ A: "a", B: "b" });
+  assertEquals(sample(() => guard.generate()), new Set(["a", "b"]));
 });

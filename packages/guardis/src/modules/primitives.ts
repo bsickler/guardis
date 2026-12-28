@@ -467,10 +467,13 @@ export function isEnum<const T extends Record<string, string | number>>(
   const memberSet = new Set(values);
   const name = `enum(${values.join(" | ")})`;
 
-  return createTypeGuard(
+  const guard = createTypeGuard(
     name,
     (t) => memberSet.has(t as T[keyof T]) ? t as T[keyof T] : null,
   );
+  guard._.definition = { kind: "enum", values };
+
+  return guard;
 }
 
 export { isEmpty, isIterable, isNil };

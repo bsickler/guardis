@@ -13,6 +13,7 @@ import {
   type Predicate,
   type TypeGuard,
 } from "@spudlabs/guardis";
+import { pick } from "./utilities/rng.ts";
 import type { Dictionary } from "./dictionary.ts";
 
 /** Registry of per-brand `generate()` options shapes, extended via `declare module` (e.g. `modules/strings.ts` for `InternationalPhone`). */
@@ -359,8 +360,15 @@ function specFromDefinition(definition: GuardDefinition): Spec | undefined {
         kind: "union",
         branches: unionMembers(definition.branches).map((g) => guardSource(g, ".or() branch")),
       };
-    // object.ts registers shape specs during construction.
+    case "enum":
+      return { kind: "custom", generate: () => pick(definition.values) };
+    // object.ts and modules/* register these specs themselves, with the size
+    // constraints a definition doesn't carry. Instances can't be derived.
     case "shape":
+    case "array":
+    case "set":
+    case "map":
+    case "instance":
       return undefined;
   }
 }
