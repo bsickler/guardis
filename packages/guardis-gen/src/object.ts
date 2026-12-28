@@ -1,6 +1,6 @@
 /**
  * object.ts - Automatic object-spec registration. A construction hook reads
- * `guard._.shape`, which core retains because a compiled shape parser can't
+ * `guard._.definition`, which core retains because a compiled shape parser can't
  * be decomposed back into per-field guards afterward.
  * @module
  */
@@ -55,7 +55,7 @@ function specForShape(shape: TypeGuardShape, guard?: TypeGuard<unknown>): Object
 }
 
 /**
- * Fires for every guard, a no-op unless `guard._.shape` is set -- true only
+ * Fires for every guard, a no-op unless the guard has a shape definition -- true only
  * for shape-built guards, and for `.extend()` results, where it holds just
  * the added fields. So a parent's fields are merged in to give the full shape.
  *
@@ -65,11 +65,11 @@ function specForShape(shape: TypeGuardShape, guard?: TypeGuard<unknown>): Object
  * `registerGen` hand the child one that knows only the narrower shape.
  */
 function attachObjectSpec(guard: ConstructedGuard): void {
-  const ownShape = (guard as unknown as { _: { shape?: TypeGuardShape } })._.shape;
-  if (!ownShape) return;
-
   const typed = guard as unknown as TypeGuard<unknown>;
-  const ownFields = specForShape(ownShape, typed).fields;
+  const { definition } = typed._;
+  if (definition?.kind !== "shape") return;
+
+  const ownFields = specForShape(definition.shape, typed).fields;
   const parent = guardParent(typed);
   const parentSpec = parent && resolveSpec(parent);
 

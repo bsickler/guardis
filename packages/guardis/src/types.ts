@@ -133,7 +133,14 @@ export type StrictTypeGuard<T> = (value: unknown, errorMsg?: string) => value is
 /** The inputs of a guard factory, tagged by the kind of guard it builds. */
 export type GuardDefinition =
   | { kind: "literal"; value: unknown }
-  | { kind: "tuple"; elements: readonly Predicate<unknown>[] };
+  | { kind: "tuple"; elements: readonly Predicate<unknown>[] }
+  | { kind: "union"; branches: readonly Predicate<unknown>[] }
+  | { kind: "array" | "set"; element: Predicate<unknown> }
+  | { kind: "map"; key: Predicate<unknown>; value: Predicate<unknown> }
+  | { kind: "enum"; values: readonly unknown[] }
+  // deno-lint-ignore no-explicit-any
+  | { kind: "instance"; ctor: new (...args: any[]) => unknown }
+  | { kind: "shape"; shape: TypeGuardShape };
 
 /** Internal metadata attached to type guards */
 export type GuardMeta<T> = {
@@ -142,12 +149,6 @@ export type GuardMeta<T> = {
   context: (value: unknown, ctx?: Context) => StandardSchemaV1.Result<T>;
   /** Indicates this guard is an optional variant, used by InferShape to mark properties as optional */
   optional?: true;
-  /**
-   * The shape this guard (or, for `.extend(shape)`, just its added fields)
-   * was built from -- lets a plugin's construction hook recover field
-   * structure a compiled parser can't.
-   */
-  shape?: TypeGuardShape;
   /** What a factory built this guard from, for plugins that can't read it out of the parser. */
   definition?: GuardDefinition;
 };

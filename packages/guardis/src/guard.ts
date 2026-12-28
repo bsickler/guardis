@@ -8,6 +8,7 @@ import type {
   CanBeEmpty,
   Context,
   ExtendedParser,
+  GuardDefinition,
   HelpersWithContext,
   InferShape,
   IsExtensible,
@@ -542,7 +543,10 @@ const createOrTypeGuard =
       return null;
     };
 
-    return (name ? createTypeGuard(name, parser) : createTypeGuard(parser)) as TypeGuard<R>;
+    const union = (name ? createTypeGuard(name, parser) : createTypeGuard(parser)) as TypeGuard<R>;
+    union._.definition = { kind: "union", branches: allGuards };
+
+    return union;
   };
 
 /**
@@ -936,9 +940,9 @@ export function createTypeGuard<T1>(
  * hooks run -- the same ordering `.optional`/`.notEmpty` already use -- so a
  * hook inspecting either one during construction sees the real value, not
  * the pre-stamp default. `ownShape` lets extend()'s shape-based overload
- * retain the newly-added fields (not the parent's) at `_.shape`, since the
+ * retain the newly-added fields (not the parent's) in `_.definition`, since the
  * combined parser extend() builds is a function, not a shape, and would
- * otherwise leave `_.shape` unset the way any parser-built guard does.
+ * otherwise leave `_.definition` unset the way any parser-built guard does.
  */
 function buildTypeGuard<T1>(
   parserOrShape: Parser<T1> | TypeGuardShape,
@@ -998,7 +1002,8 @@ function buildTypeGuard<T1>(
   };
 
   const callback = (value: unknown): value is T1 => parser(value, defaultHelpers) !== null;
-  callback._ = { name, parser, context, shape };
+  const definition: GuardDefinition | undefined = shape && { kind: "shape", shape };
+  callback._ = { name, parser, context, definition };
 
   /**
    * Creates a new type guard that checks if the value is of type T1 or T2.
@@ -1220,8 +1225,11 @@ export function isOneOf<const T extends readonly [ShapePrimitive, ...ShapePrimit
  */
 // deno-lint-ignore no-explicit-any
 export function isInstanceOf<T>(ctor: new (...args: any[]) => T, name?: string): TypeGuard<T> {
-  return createTypeGuard(
+  const guard = createTypeGuard(
     name ?? ctor.name ?? "instance",
     (t): T | null => t instanceof ctor ? t : null,
   );
+  guard._.definition = { kind: "instance", ctor };
+
+  return guard;
 }

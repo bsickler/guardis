@@ -4,7 +4,7 @@
 // wherever that's possible. NOT by hand-building a Spec literal and passing
 // it straight to interpret(): a hand-built Spec bypasses every one of the
 // composition sites (object.ts, primitives.ts, collections.ts,
-// or.ts, plus mergeConstraint's element carry-forward) that give a composed
+// spec.ts, plus mergeConstraint's element carry-forward) that give a composed
 // position its late-bound `SpecSource`. `interpret` itself is not exported
 // from mod.ts; no real caller reaches it that way, so a test that only ever
 // hands interpret() a literal Spec is structurally incapable of catching a
