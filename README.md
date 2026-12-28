@@ -145,6 +145,10 @@ Both approaches give you the same guard with the same runtime behavior. The call
 | `.min()`, `.max()` | `.gte()`, `.lte()`, or `.extend()` |
 | `.email()`, `.uuid()` | `isEmail`, `isUUIDv4` from `/strings` |
 | `z.object({...})` | `createTypeGuard({...})` with shape syntax |
+| `z.literal("a")` | `isExactly("a")` |
+| `z.enum(["a", "b"])` | `isOneOf("a", "b")` |
+| `z.nativeEnum(Color)` | `isEnum(Color)` |
+| `z.tuple([z.string(), z.number()])` | `isTupleOf(isString, isNumber)` |
 
 ## Install
 
@@ -163,6 +167,10 @@ npm install @spudlabs/guardis
 bun add @spudlabs/guardis
 ```
 
+## Upgrading to 0.10
+
+- `_.shape` has been removed from guard metadata. This only affects plugins that read it.
+
 ## Built-in Guards
 
 Guards are available for common JavaScript types:
@@ -170,7 +178,7 @@ Guards are available for common JavaScript types:
 ```ts
 import {
   isString, isNumber, isBoolean, isNull, isUndefined,
-  isArray, isObject, isDate, isFunction, isIterable, isTuple,
+  isArray, isObject, isDate, isFunction, isIterable, isTupleOf,
   isJsonValue, isJsonObject, isJsonArray,
 } from "@spudlabs/guardis";
 
@@ -178,7 +186,7 @@ isString("hello");              // true
 isNumber(42);                   // true
 isArray([1, 2, 3]);             // true
 isObject({ key: "value" });     // true
-isTuple([1, 2], 2);            // true — array with exact length
+isTupleOf(isString, isNumber)(["a", 1]); // true — narrows to [string, number]
 isJsonValue({ a: 1, b: "x" }); // true
 ```
 
@@ -206,6 +214,8 @@ Every type guard — built-in or custom — automatically gets these modes:
 | **Validate** | Returns `{ value }` or `{ issues }` | `isString.validate(val)` |
 | **Or** | Union with another guard | `isString.or(isNumber)` |
 
+For a union of constants, use `isOneOf`.
+
 ```ts
 // Optional — allow undefined
 isNumber.optional(undefined);   // true
@@ -220,6 +230,11 @@ isString.notEmpty("");          // false
 const isStringOrNumber = isString.or(isNumber);
 isStringOrNumber("hello");      // true
 isStringOrNumber(42);           // true
+
+// OneOf — union of primitive constants
+const isRole = isOneOf("admin", "user"); // "admin" | "user"
+isRole("admin");                // true
+isRole("guest");                // false
 
 // Validate — structured error reporting (StandardSchemaV1)
 const result = isString.validate(42);

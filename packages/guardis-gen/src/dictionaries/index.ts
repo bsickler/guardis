@@ -1,7 +1,7 @@
 /**
  * dictionaries/index.ts - Groups the built-in standard dictionaries for
  * discoverability. Each pool is independently typed (see `Dictionary<T>`),
- * so this is a plain namespace -- like `gen = { tuple }` in mod.ts -- not a
+ * so this is a plain namespace, not a
  * merged dictionary of its own. PascalCase all the way down to the dictionary
  * itself (`Dictionaries.Internet.DomainWords`) -- these are namespace
  * segments naming a fixed pool, not object properties -- matching the

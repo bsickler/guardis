@@ -55,7 +55,7 @@ what you use:
 
 | Import                                      | Adds `.generate()` to                                                                                         |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `@spudlabs/guardis-gen`                     | `seed`, `Dictionary`, `Dictionaries`, `gen.tuple`, and the core plugin                                        |
+| `@spudlabs/guardis-gen`                     | `seed`, `Dictionary`, `Dictionaries`, and the core plugin                                                     |
 | `@spudlabs/guardis-gen/modules/primitives`  | `isString`, `isNumber`, `isBoolean`, `isDate`, `isArray`, and their chain methods (`.min`, `.gt`, `.of`, ...) |
 | `@spudlabs/guardis-gen/modules/strings`     | `isEmail`, `isUUIDv4`/`isUUIDv7`, `isUlid`, phone numbers, delimited lists, emoji                             |
 | `@spudlabs/guardis-gen/modules/http`        | `isIpv4`/`isIpv6`, `isCidr`, and their variants                                                               |
@@ -106,10 +106,11 @@ isCustomer.generate();
 
 Two more guard shapes get the same treatment:
 
-- **Unions** — `.or()` picks one branch at random each call: `isString.or(isNumber).generate()`.
-- **Tuples** — core's `isTuple` has no per-position guards to hang generation off of, so use
-  `gen.tuple(...)` instead: `gen.tuple(isString, isNumber).generate()` returns a real
-  `[string, number]`.
+- **Unions** — `.or()` picks a member at random each call, each equally likely:
+  `isString.or(isNumber).generate()`.
+- **Constants** — `isExactly`, `isOneOf` and `isEnum` generate their own values:
+  `isOneOf("a", "b").generate()`.
+- **Tuples** — `isTupleOf(isString, isNumber).generate()` returns a real `[string, number]`.
 
 ## Relating values across a shape
 
@@ -236,7 +237,14 @@ built-in dictionary composes from.
   (`.gt()`, `.min()`, a custom predicate) — only its _type_ is checked, at compile time.
 - **Unsatisfiable constraints throw** instead of silently producing an invalid value (e.g. asking a
   `Set` for more unique elements than its element domain can supply).
-- **`.notEmpty` generates a non-empty value** — `isArray.notEmpty` never generates `[]`.
+- **`isString.notEmpty` and `isArray.notEmpty` generate non-empty values.** `.notEmpty` on a union
+  can still pick an empty one: `isOneOf("", "a").notEmpty` may generate `""`, which it rejects.
+
+## Upgrading to 0.2
+
+- Requires `@spudlabs/guardis` 0.10 or later.
+- `gen.tuple` and the `gen` export have been removed. Use `isTupleOf` from `@spudlabs/guardis`,
+  which takes the same guards: `isTupleOf(isString, isNumber).generate()`.
 
 ## Publishing note
 

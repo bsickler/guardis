@@ -1,13 +1,20 @@
 import "./modules/primitives.ts";
 
 import { assert, assertEquals } from "@std/assert";
-import { createTypeGuard, isNumber, isString } from "@spudlabs/guardis";
+import {
+  createTypeGuard,
+  isBoolean,
+  isNil,
+  isNumber,
+  isOneOf,
+  isString,
+  type TypeGuard,
+} from "@spudlabs/guardis";
 import { registerGen, resolveSpec, specRef } from "./spec.ts";
-import { attachOrSpec } from "./or.ts";
 import { seed } from "./utilities/rng.ts";
 
-Deno.test("attachOrSpec", async (t) => {
-  await t.step("a.or(b) registers a union spec with both branches, late-bound", () => {
+Deno.test(".or() generation", async (t) => {
+  await t.step("a.or(b) resolves to a union spec with both branches, late-bound", () => {
     const isThing = isString.or(isNumber);
     assertEquals(resolveSpec(isThing), {
       kind: "union",
@@ -58,7 +65,7 @@ Deno.test("attachOrSpec", async (t) => {
     },
   );
 
-  await t.step("chaining .or().or() nests a union spec and keeps generating valid data", () => {
+  await t.step("chaining .or().or() keeps generating valid data", () => {
     const isFlag = createTypeGuard(
       "flag",
       (v: unknown): boolean | null => typeof v === "boolean" ? v : null,
@@ -72,20 +79,38 @@ Deno.test("attachOrSpec", async (t) => {
     }
   });
 
-  await t.step("installs .or() wrapping directly on an already-built guard", () => {
-    const isThing = createTypeGuard(
-      "thing",
-      (v: unknown): string | null => typeof v === "string" ? v : null,
-    );
-    registerGen(isThing, { kind: "string", constraints: {} });
-    // Not asserting the wrap is absent beforehand -- same reasoning as
-    // shared.test.ts's attachGenerate test: this file's own
-    // modules/primitives.ts import means the construction hook is already
-    // globally registered by the time isThing is built, so calling
-    // attachOrSpec directly here is redundant-but-harmless.
-    attachOrSpec(isThing);
+  await t.step("works on guards built before the construction hook, such as isNil", () => {
+    const isThing = isNil.or(isString);
+    assertEquals(resolveSpec(isThing)?.kind, "union");
+  });
 
-    const isCombined = isThing.or(isNumber);
-    assertEquals(resolveSpec(isCombined)?.kind, "union");
+  await t.step("chained members are picked equally often", () => {
+    seed(1);
+    const isThing = isString.or(isNumber).or(isBoolean);
+    const counts = new Map<string, number>();
+    for (let i = 0; i < 3000; i++) {
+      const kind = typeof isThing.generate();
+      counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    }
+    assertEquals(counts.size, 3);
+    for (const count of counts.values()) assert(count > 800 && count < 1200, `count ${count}`);
+  });
+
+  await t.step("a nested union with its own generator stays one branch", () => {
+    // .defineGenerator()'s return type omits itself, so it isn't a GuardLike.
+    const inner = isString.or(isNumber).defineGenerator(() => "custom") as unknown as TypeGuard<
+      string | number
+    >;
+    const spec = resolveSpec(inner.or(isBoolean));
+    assertEquals(spec && "branches" in spec ? spec.branches : [], [
+      specRef(inner),
+      specRef(isBoolean),
+    ]);
+  });
+
+  await t.step("long chains generate without hitting the depth cap", () => {
+    const values = Array.from({ length: 200 }, (_, i) => i) as [number, ...number[]];
+    const guard = isOneOf(...values);
+    assert(guard(guard.generate()));
   });
 });
