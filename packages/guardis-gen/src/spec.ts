@@ -6,11 +6,14 @@
  */
 import {
   type Brand,
+  type GuardDefinition,
   guardParent,
   type OptionalTypeGuard,
   pluginBag,
+  type Predicate,
   type TypeGuard,
 } from "@spudlabs/guardis";
+import { pick } from "./utilities/rng.ts";
 import type { Dictionary } from "./dictionary.ts";
 
 /** Registry of per-brand `generate()` options shapes, extended via `declare module` (e.g. `modules/strings.ts` for `InternationalPhone`). */
@@ -157,7 +160,7 @@ export const DEFAULT_ELEMENT_SPEC: Spec = { kind: "string", constraints: {} };
  * where no element type was given at all.
  *
  * `guard` may be a bare `(v) => v is T` predicate (a legal `.or()` branch,
- * routed here from `or.ts`) rather than a constructed guard -- it has no
+ * from a union definition) rather than a constructed guard -- it has no
  * plugin bag, so neither `.defineGenerator()` nor `registerGen()` is an
  * option for it, and the advice below says so instead of naming dead ends.
  */
@@ -210,8 +213,8 @@ export type OptionalSpec = { kind: "optional"; inner: Spec };
 
 /**
  * `a.or(b, c, ...)`'s branches, one entry per argument plus `a` itself --
- * generation picks one branch at random each call. Built automatically by
- * every guard's `.or()` -- see `or.ts`.
+ * generation picks one branch at random each call. Derived from a guard's
+ * union definition.
  */
 export type UnionSpec = { kind: "union"; branches: SpecSource[] };
 
@@ -320,6 +323,57 @@ declare module "@spudlabs/guardis" {
 }
 
 /**
+ * A constructed guard is late-bound via `specRef`. A bare predicate has no
+ * plugin bag to point at, so it gets a spec that throws, naming it, if
+ * generation ever reaches it.
+ */
+export function guardSource(guard: unknown, context: string): SpecSource {
+  return typeof guard === "function" && pluginBag(guard as TypeGuard<unknown>)
+    ? specRef(guard as TypeGuard<unknown>)
+    : fixedSpec(unresolvedSpec(context, guard));
+}
+
+/**
+ * Inlines nested unions, so each member of `a.or(b).or(c)` is picked equally
+ * often. A union with its own registered generator is kept whole.
+ */
+function unionMembers(branches: readonly Predicate<unknown>[]): Predicate<unknown>[] {
+  return branches.flatMap((branch) => {
+    const guard = branch as TypeGuard<unknown>;
+    const definition = guard._?.definition;
+    if (definition?.kind !== "union" || pluginBag(guard)?.gen) return [branch];
+    return unionMembers(definition.branches);
+  });
+}
+
+function specFromDefinition(definition: GuardDefinition): Spec | undefined {
+  switch (definition.kind) {
+    case "literal":
+      return { kind: "custom", generate: () => definition.value };
+    case "tuple":
+      return {
+        kind: "tuple",
+        elements: definition.elements.map((g) => guardSource(g, "tuple element")),
+      };
+    case "union":
+      return {
+        kind: "union",
+        branches: unionMembers(definition.branches).map((g) => guardSource(g, ".or() branch")),
+      };
+    case "enum":
+      return { kind: "custom", generate: () => pick(definition.values) };
+    // object.ts and modules/* register these specs themselves, with the size
+    // constraints a definition doesn't carry. Instances can't be derived.
+    case "shape":
+    case "array":
+    case "set":
+    case "map":
+    case "instance":
+      return undefined;
+  }
+}
+
+/**
  * A guard's own spec, else the nearest ancestor's via the parent chain,
  * wrapped in `{ kind: "optional" }` if the guard is `.optional`-derived.
  * Undefined when nothing up the chain has one, including for a bare
@@ -339,6 +393,8 @@ export function resolveSpec(guard: GuardLike | undefined): Spec | undefined {
   const bag = pluginBag(guard);
   if (!bag) return undefined;
   if (bag.gen) return bag.gen;
+  const own = guard._?.definition && specFromDefinition(guard._.definition);
+  if (own) return own;
   const inner = resolveSpec(guardParent(guard));
   return guard._?.optional && inner ? { kind: "optional", inner } : inner;
 }
@@ -362,7 +418,7 @@ export function deref(source: SpecSource | undefined): Spec | undefined {
  * Takes a leaf spec, or a whole spec copied from another guard via
  * `resolveSpec` (how a self-referential schema wires up its placeholder).
  * Composite specs aren't hand-authored — build those with a shape object,
- * `.of()`, `.or()`, or `gen.tuple()`.
+ * `.of()`, `.or()`, or `isTupleOf()`.
  *
  * @example
  * ```typescript

@@ -10,10 +10,17 @@ import "./modules/strings.ts";
 import "./modules/collections.ts";
 
 import { assert, assertEquals, assertThrows } from "@std/assert";
-import { createTypeGuard, isArray, isMap, isNumber, isSet, isString } from "@spudlabs/guardis";
+import {
+  createTypeGuard,
+  isArray,
+  isMap,
+  isNumber,
+  isSet,
+  isString,
+  isTupleOf,
+} from "@spudlabs/guardis";
 import { isEmail } from "@spudlabs/guardis/strings";
 import { registerGen, resolveSpec } from "./spec.ts";
-import { gen } from "../mod.ts";
 
 Deno.test("createTypeGuard(shape) object specs", async (t) => {
   await t.step("builds a guard and a matching object spec automatically", () => {
@@ -415,9 +422,9 @@ Deno.test("late-bound spec resolution", async (t) => {
     },
   );
 
-  await t.step("5. gen.tuple(child) honors registration made afterward", () => {
+  await t.step("5. isTupleOf(child) honors registration made afterward", () => {
     const isChild = noSpecString("tuple-child");
-    const isRow = gen.tuple(isChild, isChild);
+    const isRow = isTupleOf(isChild, isChild);
     isChild.defineGenerator(() => "tuple-late");
     assertEquals(isRow.generate(), ["tuple-late", "tuple-late"]);
   });

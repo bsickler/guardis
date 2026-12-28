@@ -110,6 +110,11 @@ export interface ArrayTypeGuard extends TypeGuard<unknown[]> {
   range(min: number, max: number): ExactSizeGuard<unknown[]>;
 }
 
+/** Maps a list of guards to the tuple of types they guard. */
+export type GuardedTuple<G extends readonly ((value: unknown) => boolean)[]> = {
+  -readonly [K in keyof G]: G[K] extends (value: unknown) => value is infer T ? T : never;
+};
+
 /** Construct a tuple of unknowns, up to size 10. */
 export type TupleOfLength<N extends number> = N extends 0 ? []
   : N extends 1 ? [unknown]

@@ -8,6 +8,7 @@ import type {
   CanBeEmpty,
   Context,
   ExtendedParser,
+  GuardDefinition,
   HelpersWithContext,
   InferShape,
   IsExtensible,
@@ -15,6 +16,7 @@ import type {
   Parser,
   ParserEntry,
   Predicate,
+  ShapePrimitive,
   StrictTypeGuard,
   TypeGuard,
   TypeGuardShape,
@@ -541,7 +543,10 @@ const createOrTypeGuard =
       return null;
     };
 
-    return (name ? createTypeGuard(name, parser) : createTypeGuard(parser)) as TypeGuard<R>;
+    const union = (name ? createTypeGuard(name, parser) : createTypeGuard(parser)) as TypeGuard<R>;
+    union._.definition = { kind: "union", branches: allGuards };
+
+    return union;
   };
 
 /**
@@ -935,9 +940,9 @@ export function createTypeGuard<T1>(
  * hooks run -- the same ordering `.optional`/`.notEmpty` already use -- so a
  * hook inspecting either one during construction sees the real value, not
  * the pre-stamp default. `ownShape` lets extend()'s shape-based overload
- * retain the newly-added fields (not the parent's) at `_.shape`, since the
+ * retain the newly-added fields (not the parent's) in `_.definition`, since the
  * combined parser extend() builds is a function, not a shape, and would
- * otherwise leave `_.shape` unset the way any parser-built guard does.
+ * otherwise leave `_.definition` unset the way any parser-built guard does.
  */
 function buildTypeGuard<T1>(
   parserOrShape: Parser<T1> | TypeGuardShape,
@@ -997,7 +1002,8 @@ function buildTypeGuard<T1>(
   };
 
   const callback = (value: unknown): value is T1 => parser(value, defaultHelpers) !== null;
-  callback._ = { name, parser, context, shape };
+  const definition: GuardDefinition | undefined = shape && { kind: "shape", shape };
+  callback._ = { name, parser, context, definition };
 
   /**
    * Creates a new type guard that checks if the value is of type T1 or T2.
@@ -1135,6 +1141,7 @@ export const isNull: TypeGuard<null> = createTypeGuard<null>(
   "null",
   (t: unknown) => (t === null ? true : null) as null,
 );
+isNull._.definition = { kind: "literal", value: null };
 
 /**
  * Returns true if input satisfies type undefined.
@@ -1148,6 +1155,7 @@ export const isUndefined: TypeGuard<undefined> = createTypeGuard(
   "undefined",
   (t): undefined | null => t === undefined ? t : null,
 );
+isUndefined._.definition = { kind: "literal", value: undefined };
 
 /**
  * Returns a guard that checks if a value strictly equals the given constant.
@@ -1166,12 +1174,32 @@ export function isExactly<const T>(expected: T): TypeGuard<T> {
     case undefined:
       return isUndefined as TypeGuard<T>;
 
-    default:
-      return createTypeGuard(
+    default: {
+      const guard = createTypeGuard(
         safeStringify(expected),
         (t): T | null => exact(expected, t) ? expected : null,
       );
+      guard._.definition = { kind: "literal", value: expected };
+      return guard;
+    }
   }
+}
+
+/**
+ * Returns a guard for a union of primitive constants, chaining `isExactly` with `.or()`.
+ *
+ * @example
+ * const isRole = isOneOf("admin", "user", null);
+ * isRole("admin")  // true — narrows to "admin" | "user" | null
+ * isRole("guest")  // false
+ */
+export function isOneOf<const T extends readonly [ShapePrimitive, ...ShapePrimitive[]]>(
+  ...[first, ...rest]: T
+): TypeGuard<T[number]> {
+  return rest.reduce<TypeGuard<T[number]>>(
+    (guard, value) => guard.or(isExactly(value)),
+    isExactly<T[number]>(first),
+  );
 }
 
 /**
@@ -1197,8 +1225,11 @@ export function isExactly<const T>(expected: T): TypeGuard<T> {
  */
 // deno-lint-ignore no-explicit-any
 export function isInstanceOf<T>(ctor: new (...args: any[]) => T, name?: string): TypeGuard<T> {
-  return createTypeGuard(
+  const guard = createTypeGuard(
     name ?? ctor.name ?? "instance",
     (t): T | null => t instanceof ctor ? t : null,
   );
+  guard._.definition = { kind: "instance", ctor };
+
+  return guard;
 }

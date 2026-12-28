@@ -5,7 +5,7 @@
  *
  * @module Guardis
  */
-import { isExactly } from "./src/guard.ts";
+import { isExactly, isOneOf } from "./src/guard.ts";
 import {
   isAny,
   isBinary,
@@ -32,7 +32,7 @@ import {
   isUndefined,
   isUnknown,
 } from "./src/modules/primitives.ts";
-import { isArray, isMap, isSet, isTuple } from "./src/modules/collections.ts";
+import { isArray, isMap, isSet, isTuple, isTupleOf } from "./src/modules/collections.ts";
 
 export * from "./src/guard.ts";
 export * from "./src/modules/primitives.ts";
@@ -81,11 +81,13 @@ export const Is = {
   Number: isNumber,
   Numeric: isNumeric,
   Object: isObject,
+  OneOf: isOneOf,
   PropertyKey: isPropertyKey,
   Set: isSet,
   String: isString,
   Symbol: isSymbol,
   Tuple: isTuple,
+  TupleOf: isTupleOf,
   Undefined: isUndefined,
   Unknown: isUnknown,
 } as const;

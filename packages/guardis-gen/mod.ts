@@ -11,7 +11,6 @@
  * @module GuardisGen
  */
 import "./src/object.ts";
-import { tuple } from "./src/tuple.ts";
 
 export type {
   DateConstraints,
@@ -26,6 +25,3 @@ export { registerGen, resolveSpec } from "./src/spec.ts";
 export { Dictionary } from "./src/dictionary.ts";
 export { Dictionaries } from "./src/dictionaries/index.ts";
 export { next, pick, randomBoolean, randomInt, seed } from "./src/utilities/rng.ts";
-
-/** Namespace for guard constructors that also derive a generation spec. */
-export const gen = { tuple };

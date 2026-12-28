@@ -55,7 +55,7 @@ what you use:
 
 | Import                                      | Adds `.generate()` to                                                                                         |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `@spudlabs/guardis-gen`                     | `seed`, `Dictionary`, `Dictionaries`, `gen.tuple`, and the core plugin                                        |
+| `@spudlabs/guardis-gen`                     | `seed`, `Dictionary`, `Dictionaries`, and the core plugin                                                     |
 | `@spudlabs/guardis-gen/modules/primitives`  | `isString`, `isNumber`, `isBoolean`, `isDate`, `isArray`, and their chain methods (`.min`, `.gt`, `.of`, ...) |
 | `@spudlabs/guardis-gen/modules/strings`     | `isEmail`, `isUUIDv4`/`isUUIDv7`, `isUlid`, phone numbers, delimited lists, emoji                             |
 | `@spudlabs/guardis-gen/modules/http`        | `isIpv4`/`isIpv6`, `isCidr`, and their variants                                                               |
@@ -107,9 +107,9 @@ isCustomer.generate();
 Two more guard shapes get the same treatment:
 
 - **Unions** — `.or()` picks one branch at random each call: `isString.or(isNumber).generate()`.
-- **Tuples** — core's `isTuple` has no per-position guards to hang generation off of, so use
-  `gen.tuple(...)` instead: `gen.tuple(isString, isNumber).generate()` returns a real
-  `[string, number]`.
+- **Constants** — `isExactly` and `isOneOf` generate their own values:
+  `isOneOf("a", "b").generate()`.
+- **Tuples** — `isTupleOf(isString, isNumber).generate()` returns a real `[string, number]`.
 
 ## Relating values across a shape
 

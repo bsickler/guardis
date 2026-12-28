@@ -1,7 +1,6 @@
 /**
  * shared.ts - Registers the single construction hook that installs every
- * generation capability -- `.generate()`, `.defineGenerator()`, and `.or()`'s
- * union-spec wrapping -- on each guard `createTypeGuard` builds. Not a public
+ * generation capability -- `.generate()` and `.defineGenerator()` -- on each guard `createTypeGuard` builds. Not a public
  * entry point — each modules/*.ts file calls `ensureGenerateCapability()` for
  * itself, so importing more than one doesn't register the hook twice.
  * @module
@@ -16,7 +15,6 @@ import { resolveSpec } from "./spec.ts";
 import { interpret } from "./interpret.ts";
 import { mergeOptions } from "./options.ts";
 import { attachDefineGenerator } from "./define-generator.ts";
-import { attachOrSpec } from "./or.ts";
 import { attachMethod } from "./utilities/attach.ts";
 
 /** See `GuardisPlugins.genDefaults` in spec.ts -- this is the one place `genDefaults` is read. */
@@ -38,13 +36,12 @@ export function ensureGenerateCapability(): void {
 function attachAll(guard: ConstructedGuard): void {
   attachGenerate(guard);
   attachDefineGenerator(guard);
-  attachOrSpec(guard);
 }
 
 type WithVariants = { optional?: ConstructedGuard; notEmpty?: ConstructedGuard };
 
 /**
- * Attaches `.generate()`/`.defineGenerator()`/`.or()`-wrapping to `guard`
+ * Attaches `.generate()`/`.defineGenerator()` to `guard`
  * and every derived variant core builds for it eagerly at construction time
  * -- `.optional`, `.notEmpty`, and `.notEmpty.optional` (the same object
  * core assigns as `.optional.notEmpty` -- there's no fourth, deeper
