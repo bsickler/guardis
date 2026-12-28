@@ -410,7 +410,7 @@ export function deref(source: SpecSource | undefined): Spec | undefined {
  * Takes a leaf spec, or a whole spec copied from another guard via
  * `resolveSpec` (how a self-referential schema wires up its placeholder).
  * Composite specs aren't hand-authored — build those with a shape object,
- * `.of()`, `.or()`, or `gen.tuple()`.
+ * `.of()`, `.or()`, or `isTupleOf()`.
  *
  * @example
  * ```typescript

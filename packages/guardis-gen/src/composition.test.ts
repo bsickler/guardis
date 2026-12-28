@@ -1,5 +1,5 @@
 // Seeded behavioral coverage, one row per composition site (object fields,
-// .extend(), isArray.of(), isMap.of(), isSet.of(), .or(), gen.tuple(), plus
+// .extend(), isArray.of(), isMap.of(), isSet.of(), .or(), isTupleOf(), plus
 // mergeConstraint's element carry-forward). Every value below was obtained
 // by actually running `.generate()` against a fixed seed on THIS tree and
 // pasting the real output -- none is hand-computed.
@@ -12,14 +12,22 @@
 // Side-effect imports: registers the object-spec construction hook, stamps
 // base specs/patches chain methods for primitives and collections. Needed so
 // every composition site below (object fields, .extend(), isArray.of(),
-// isMap.of(), isSet.of(), .or(), gen.tuple()) is actually wired up.
+// isMap.of(), isSet.of(), .or(), isTupleOf()) is actually wired up.
 import "./object.ts";
 import "./modules/primitives.ts";
 import "./modules/collections.ts";
 
 import { assertEquals } from "@std/assert";
-import { createTypeGuard, isArray, isBoolean, isMap, isNumber, isString } from "@spudlabs/guardis";
-import { gen, seed } from "../mod.ts";
+import {
+  createTypeGuard,
+  isArray,
+  isBoolean,
+  isMap,
+  isNumber,
+  isString,
+  isTupleOf,
+} from "@spudlabs/guardis";
+import { seed } from "../mod.ts";
 
 Deno.test("golden table: composition-site generation is seeded and reproducible", async (t) => {
   await t.step("1. object fields (createTypeGuard shape)", () => {
@@ -61,8 +69,8 @@ Deno.test("golden table: composition-site generation is seeded and reproducible"
     );
   });
 
-  await t.step("8. gen.tuple(isString, isNumber, isBoolean)", () => {
-    const isRow = gen.tuple(isString, isNumber, isBoolean);
+  await t.step("8. isTupleOf(isString, isNumber, isBoolean)", () => {
+    const isRow = isTupleOf(isString, isNumber, isBoolean);
     seed(8);
     assertEquals(isRow.generate(), ["ymnzntav", 36.78585703019053, false]);
   });
