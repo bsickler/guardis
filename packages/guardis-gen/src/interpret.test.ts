@@ -3,7 +3,7 @@
 // (.min/.max/.ofLength/.gte/.lte/...) -- and their real .generate() calls,
 // wherever that's possible. NOT by hand-building a Spec literal and passing
 // it straight to interpret(): a hand-built Spec bypasses every one of the
-// composition sites (object.ts, primitives.ts, collections.ts, tuple.ts,
+// composition sites (object.ts, primitives.ts, collections.ts,
 // or.ts, plus mergeConstraint's element carry-forward) that give a composed
 // position its late-bound `SpecSource`. `interpret` itself is not exported
 // from mod.ts; no real caller reaches it that way, so a test that only ever
@@ -444,7 +444,7 @@ Deno.test("interpret() collection options forward to elements", async (t) => {
     const isRow = isTupleOf(isChild, isChild);
     // isTupleOf's guard has no typed generate() overload accepting options:
     // GenerateOptionsFor collapses to `never` for a tuple's array-shaped
-    // output (tuple.ts adds no declare-module augmentation the way
+    // output (isTupleOf has no declare-module augmentation the way
     // ArraySizeGuard does in modules/primitives.ts) -- same untyped dispatch
     // as isNumber's .defineGenerator cast in object.test.ts. The residual
     // still reaches every position at runtime.
