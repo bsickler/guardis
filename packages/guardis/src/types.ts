@@ -140,10 +140,6 @@ export type GuardDefinition =
   | { kind: "enum"; values: readonly unknown[] }
   // deno-lint-ignore no-explicit-any
   | { kind: "instance"; ctor: new (...args: any[]) => unknown }
-  /**
-   * For `.extend(shape)`, only the added fields. Set before construction hooks
-   * run, unlike the other kinds.
-   */
   | { kind: "shape"; shape: TypeGuardShape };
 
 /** Internal metadata attached to type guards */
