@@ -1196,14 +1196,10 @@ export function isExactly<const T>(expected: T): TypeGuard<T> {
 export function isOneOf<const T extends readonly [ShapePrimitive, ...ShapePrimitive[]]>(
   ...[first, ...rest]: T
 ): TypeGuard<T[number]> {
-  const head = isExactly<T[number]>(first);
-  const tail = rest.map((value) => isExactly<T[number]>(value));
-  const union = tail.reduce<TypeGuard<T[number]>>((guard, branch) => guard.or(branch), head);
-
-  // Flat rather than nested, so generators weigh each value equally.
-  if (tail.length) union._.definition = { kind: "union", branches: [head, ...tail] };
-
-  return union;
+  return rest.reduce<TypeGuard<T[number]>>(
+    (guard, value) => guard.or(isExactly(value)),
+    isExactly<T[number]>(first),
+  );
 }
 
 /**

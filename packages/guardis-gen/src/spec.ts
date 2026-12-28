@@ -10,6 +10,7 @@ import {
   guardParent,
   type OptionalTypeGuard,
   pluginBag,
+  type Predicate,
   type TypeGuard,
 } from "@spudlabs/guardis";
 import type { Dictionary } from "./dictionary.ts";
@@ -331,6 +332,19 @@ export function guardSource(guard: unknown, context: string): SpecSource {
     : fixedSpec(unresolvedSpec(context, guard));
 }
 
+/**
+ * Inlines nested unions, so each member of `a.or(b).or(c)` is picked equally
+ * often. A union with its own registered generator is kept whole.
+ */
+function unionMembers(branches: readonly Predicate<unknown>[]): Predicate<unknown>[] {
+  return branches.flatMap((branch) => {
+    const guard = branch as TypeGuard<unknown>;
+    const definition = guard._?.definition;
+    if (definition?.kind !== "union" || pluginBag(guard)?.gen) return [branch];
+    return unionMembers(definition.branches);
+  });
+}
+
 function specFromDefinition(definition: GuardDefinition): Spec | undefined {
   switch (definition.kind) {
     case "literal":
@@ -343,7 +357,7 @@ function specFromDefinition(definition: GuardDefinition): Spec | undefined {
     case "union":
       return {
         kind: "union",
-        branches: definition.branches.map((g) => guardSource(g, ".or() branch")),
+        branches: unionMembers(definition.branches).map((g) => guardSource(g, ".or() branch")),
       };
     // object.ts registers shape specs during construction.
     case "shape":
