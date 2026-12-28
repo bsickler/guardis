@@ -331,7 +331,7 @@ export function guardSource(guard: unknown, context: string): SpecSource {
     : fixedSpec(unresolvedSpec(context, guard));
 }
 
-function specFromDefinition(definition: GuardDefinition): Spec {
+function specFromDefinition(definition: GuardDefinition): Spec | undefined {
   switch (definition.kind) {
     case "literal":
       return { kind: "custom", generate: () => definition.value };
@@ -340,6 +340,9 @@ function specFromDefinition(definition: GuardDefinition): Spec {
         kind: "tuple",
         elements: definition.elements.map((g) => guardSource(g, "tuple element")),
       };
+    // object.ts registers shape specs during construction.
+    case "shape":
+      return undefined;
   }
 }
 
@@ -363,8 +366,8 @@ export function resolveSpec(guard: GuardLike | undefined): Spec | undefined {
   const bag = pluginBag(guard);
   if (!bag) return undefined;
   if (bag.gen) return bag.gen;
-  const meta = guard._;
-  if (meta && "definition" in meta && meta.definition) return specFromDefinition(meta.definition);
+  const own = guard._?.definition && specFromDefinition(guard._.definition);
+  if (own) return own;
   const inner = resolveSpec(guardParent(guard));
   return guard._?.optional && inner ? { kind: "optional", inner } : inner;
 }
