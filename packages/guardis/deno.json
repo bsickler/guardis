@@ -1,6 +1,6 @@
 {
   "name": "@spudlabs/guardis",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "license": "MIT",
   "description": "Guardis is a modular library of type guards, built to be easy to use and extend.",
   "exports": {
